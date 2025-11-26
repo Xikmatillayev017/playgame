@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Eco Playground — Shop + Inventory + Planting</title>
+    <link rel="shortcut icon" href="https://i.pinimg.com/originals/35/b6/8e/35b68ed3ee345db4c0280c2e99951b12.png"
+        type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+
+        }
+
+        #playArea {
+            background: linear-gradient(#cfeef5, #eafaf1);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #sky {
+            height: 220px;
+            transition: background 1s ease;
+        }
+
+        #ground {
+            height: 140px;
+            background: linear-gradient(#6bbf59, #3f8c3b);
+            position: relative;
+        }
+
+        .leaf {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: radial-gradient(circle at 30% 30%, #9be38c, #3aa13a);
+            border-radius: 50%;
+            opacity: 0.9;
+            transform: rotate(-30deg);
+            pointer-events: none;
+        }
+
+        .tree {
+            position: absolute;
+            bottom: 12px;
+            transform-origin: bottom center;
+            transition: transform 0.6s ease;
+        }
+
+        .tree .trunk {
+            width: 16px;
+            height: 40px;
+            background: #8b5a2b;
+            margin: 0 auto;
+            border-radius: 4px;
+        }
+
+        .tree .crown {
+            width: 70px;
+            height: 70px;
+            background: radial-gradient(circle at 40% 30%, #7ed26b, #2f9b3a);
+            border-radius: 50%;
+            margin: -48px auto 0;
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.12);
+        }
+
+        .coin-fly {
+            position: absolute;
+            pointer-events: none;
+            transform: translateZ(0);
+        }
+
+        .btn-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .inven{
+            min-height: 50px;
+        }
+    </style>
+</head>
+
+<body class="bg-green-200 min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+
+        <!-- Header -->
+        <header class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-green-800">🌳 Eco Playground — Plant & Shop</h1>
+                <p class="text-sm text-green-700">Tangalar lokal saqlanadi • Daraxt ek • Inventoryni to'ldir</p>
+            </div>
+
+            <div class="text-right">
+                <div class="text-sm text-slate-600">Tangalar</div>
+                <div id="coinDisplay" class="text-2xl font-bold text-yellow-600">0 🟡</div>
+                <div class="mt-2 space-x-2">
+                    <button id="musicToggle" class="px-3 py-1 bg-slate-100 rounded shadow text-sm">🔊 Music ON</button>
+                    <button id="shopOpen" class="px-3 py-1 bg-green-600 text-white rounded shadow text-sm">Shop</button>
+                    <button id="invOpen"
+                        class="px-3 py-1 bg-sky-600 text-white rounded shadow text-sm">Inventory</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main playground -->
+        <main class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Left: Play area -->
+            <section class="bg-white p-4 rounded-xl shadow">
+                <div id="playArea">
+                    <div id="sky" class="w-full"></div>
+                    <div id="ground" class="w-full flex items-end justify-center">
+                        <div id="treesLayer" class="relative w-full h-full"></div>
+                    </div>
+                </div>
+
+                <div class="mt-3 flex items-center gap-3">
+                    <button id="plantBtn" class="px-4 py-2 bg-green-600 text-white rounded shadow font-semibold">Daraxt
+                        ekish (10 🟡)</button>
+                    <button id="collectBtn" class="px-4 py-2 bg-amber-400 text-white rounded shadow font-semibold">Coin
+                        yig'ish</button>
+                    <div id="msg" class="ml-4 text-sm text-slate-600"></div>
+                </div>
+
+                <div class="mt-4 grid grid-cols-3 gap-2 text-xs text-slate-500">
+                    <div class="p-2 bg-slate-50 rounded">Daily bonus: <b id="dailyStatus">Ready</b></div>
+                    <div class="p-2 bg-slate-50 rounded">Owned trees: <b id="ownedCount">0</b></div>
+                    <div class="p-2 bg-slate-50 rounded">Music: <b id="musicState">On</b></div>
+                </div>
+            </section>
+
+            <!-- Right: Shop & Inventory -->
+            <aside class="space-y-4">
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h3 class="font-semibold">Mini Shop</h3>
+                    <div id="shopItems" class="mt-3 space-y-3"></div>
+                </div>
+
+
+
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h3 class="font-semibold">Musiqa & SFX</h3>
+                    <div class="mt-2 flex items-center gap-2">
+                        <button id="sfxToggle" class="px-3 py-1 bg-slate-100 rounded">SFX ON</button>
+                        <button id="resetBtn" class="px-3 py-1 bg-red-100 rounded text-red-600">Reset Progress</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl shadow">
+                    <h3 class="font-semibold">Inventory</h3>
+                    <div id="inventoryItems" class=" inven mt-3 grid grid-cols-2 gap-2"></div>
+                </div>
+
+            </aside>
+        </main>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-500">Mahalliy saqlash (LocalStorage). Qo'shimcha xohishlaringizni
+            ayting.</footer>
+
+    </div>
+
+    <!-- AUDIO (public sample links) -->
+    <audio id="bgAudio" loop src="https://cdn.freesound.org/previews/569/569708_2193261-lq.mp3"></audio>
+    <audio id="sfxPlant" src="https://freesound.org/data/previews/146/146725_2499466-lq.mp3"></audio>
+    <audio id="sfxCoin" src="https://freesound.org/data/previews/341/341695_6241866-lq.mp3"></audio>
+    <audio id="sfxBuy" src="https://freesound.org/data/previews/264/264175_4596260-lq.mp3"></audio>
+
+    <script>
+        (() => {
+            // ======== Config & Initial Data ==========
+            const COIN_KEY = 'eco_coins_v1';
+            const INV_KEY = 'eco_inv_v1';
+            const DAILY_KEY = 'eco_daily_v1';
+            const TREE_COST = 10;
+            const PLANT_TIME_MS = 1200; // planting animation time
+            const shopCatalog = [
+                { id: 'mask', name: 'Premium Mask', price: 50, desc: 'Niqob: changdan himoya (Passive bonus)', icon: '😷' },
+                { id: 'scooter', name: 'E-Scooter', price: 100, desc: 'Tezroq harakat: mining tezligi oshadi', icon: '🛴' },
+                { id: 'drone', name: 'Purifier Drone', price: 150, desc: 'Havoni tozalaydi - AQI sim (visual)', icon: '🚁' },
+                { id: 'greenbadge', name: 'Green Badge', price: 40, desc: 'Ko‘proq daily bonus olish', icon: '🏅' }
+            ];
+
+            // ========= State ==========
+            let coins = Number(localStorage.getItem(COIN_KEY) || 30);
+            let inventory = JSON.parse(localStorage.getItem(INV_KEY) || '[]'); // array of item ids
+            let ownedTrees = Number(localStorage.getItem('eco_trees_v1') || 0);
+            let lastDaily = Number(localStorage.getItem(DAILY_KEY) || 0);
+            let musicOn = true;
+            let sfxOn = true;
+
+            // ========= DOM ==========
+            const coinDisplay = document.getElementById('coinDisplay');
+            const plantBtn = document.getElementById('plantBtn');
+            const collectBtn = document.getElementById('collectBtn');
+            const shopItemsEl = document.getElementById('shopItems');
+            const invEl = document.getElementById('inventoryItems');
+            const msgEl = document.getElementById('msg');
+            const ownedCountEl = document.getElementById('ownedCount');
+            const musicToggle = document.getElementById('musicToggle');
+            const sfxToggle = document.getElementById('sfxToggle');
+            const bgAudio = document.getElementById('bgAudio');
+            const sfxPlant = document.getElementById('sfxPlant');
+            const sfxCoin = document.getElementById('sfxCoin');
+            const sfxBuy = document.getElementById('sfxBuy');
+            const dailyStatus = document.getElementById('dailyStatus');
+            const resetBtn = document.getElementById('resetBtn');
+
+            const treesLayer = document.getElementById('treesLayer');
+            const sky = document.getElementById('sky');
+
+            // helper
+            function saveState() {
+                localStorage.setItem(COIN_KEY, coins);
+                localStorage.setItem(INV_KEY, JSON.stringify(inventory));
+                localStorage.setItem('eco_trees_v1', ownedTrees);
+            }
+            function updateUI() {
+                coinDisplay.innerText = `${coins} 🟡`;
+                ownedCountEl.innerText = ownedTrees;
+                document.getElementById('ownedCount').innerText = ownedTrees;
+                // inventory render
+                invEl.innerHTML = '';
+                if (inventory.length === 0) invEl.innerHTML = '<div class="h-64 text-sm text-slate-400">Inventory bo\'sh</div>';
+                inventory.forEach(id => {
+                    const item = shopCatalog.find(s => s.id === id);
+                    if (!item) return;
+                    const card = document.createElement('div');
+                    card.className = 'p-2 h-16 border rounded bg-emerald-50 text-sm flex items-center gap-2';
+                    card.innerHTML = `<div class="text-2xl">${item.icon}</div><div><div class="font-medium">${item.name}</div><div class="text-xs text-slate-500">${item.desc}</div></div>`;
+                    invEl.appendChild(card);
+                });
+            }
+
+            // init
+            function initShop() {
+                shopItemsEl.innerHTML = '';
+                shopCatalog.forEach(it => {
+                    const card = document.createElement('div');
+                    card.className = 'flex items-center justify-between p-3 border rounded bg-slate-50';
+                    card.innerHTML = `<div><div class="font-medium">${it.name} <span class="text-xs text-slate-500">${it.icon}</span></div><div class="text-xs text-slate-400">${it.desc}</div></div>
+      <div class="text-right"><div class="font-semibold">${it.price} 🟡</div>
+      <button data-buy="${it.id}" class="mt-2 px-3 py-1 bg-green-600 text-white rounded text-sm">Sotib olish</button></div>`;
+                    shopItemsEl.appendChild(card);
+                    card.querySelector('button').addEventListener('click', () => buyItem(it.id));
+                });
+            }
+
+            function canAfford(price) { return coins >= price; }
+            function buyItem(id) {
+                const item = shopCatalog.find(s => s.id === id);
+                if (!item) return;
+                if (!canAfford(item.price)) {
+                    showMsg("Tangalar yetarli emas");
+                    pulseElement(coinDisplay, 'red');
+                    return;
+                }
+                coins -= item.price;
+                inventory.push(id);
+                saveState();
+                updateUI();
+                showMsg(`${item.name} sotib olindi!`);
+                if (sfxOn) sfxBuy.play();
+            }
+
+            // Messages
+            function showMsg(t) {
+                msgEl.innerText = t;
+                setTimeout(() => { if (msgEl.innerText === t) msgEl.innerText = ''; }, 3500);
+            }
+
+            // Planting logic: plant button gives tree with animation and coins possible
+            function plantTree() {
+                if (coins < TREE_COST) { showMsg('Daraxt ekish uchun tangalar yetarli emas'); pulseElement(coinDisplay, 'red'); return; }
+                coins -= TREE_COST;
+                ownedTrees += 1;
+                saveState();
+                updateUI();
+                // Animation: create tree DOM
+                createTreeAnimated();
+                if (sfxOn) sfxPlant.play();
+                showMsg('Daraxt ektirildi 🌱');
+            }
+
+            function createTreeAnimated() {
+                const tree = document.createElement('div');
+                tree.className = 'tree';
+                // random x
+                const left = Math.random() * 85 + 7; // percent
+                tree.style.left = left + '%';
+                tree.style.transform = 'scale(0.2)';
+                tree.innerHTML = `<div class="trunk"></div><div class="crown"></div>`;
+                treesLayer.appendChild(tree);
+                // animate grow
+                setTimeout(() => tree.style.transform = 'scale(1)', 50);
+                // spawn leaves occasionally
+                for (let i = 0; i < 8; i++) {
+                    setTimeout(() => spawnLeaf(left), 300 + i * 250 + Math.random() * 400);
+                }
+                // coin fly reward small
+                spawnCoinFly(left);
+            }
+
+            function spawnLeaf(leftPercent) {
+                const leaf = document.createElement('div');
+                leaf.className = 'leaf';
+                // position near x
+                const containerRect = treesLayer.getBoundingClientRect();
+                const x = containerRect.width * (leftPercent / 100) + (Math.random() * 60 - 30);
+                const y = containerRect.height * 0.2 + (Math.random() * 40);
+                leaf.style.left = x + 'px';
+                leaf.style.top = y + 'px';
+                document.getElementById('playArea').appendChild(leaf);
+                // fall animation
+                const deltaX = (Math.random() * 200 - 100);
+                const deltaY = 200 + Math.random() * 120;
+                leaf.animate([
+                    { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(${deltaX}px, ${deltaY}px) rotate(60deg)`, opacity: 0.6 }
+                ], { duration: 3000 + Math.random() * 2000, easing: 'ease-in' });
+                setTimeout(() => leaf.remove(), 3500);
+            }
+
+            function spawnCoinFly(leftPercent) {
+                const coin = document.createElement('div');
+                coin.className = 'coin-fly';
+                coin.style.left = (leftPercent + 3) + '%';
+                coin.style.bottom = '70px';
+                coin.innerHTML = '🟡';
+                coin.style.fontSize = '22px';
+                document.getElementById('playArea').appendChild(coin);
+                // animate upwards to coinDisplay
+                const target = coinDisplay.getBoundingClientRect();
+                const start = coin.getBoundingClientRect();
+                const dx = target.left - start.left;
+                const dy = target.top - start.top;
+                coin.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(0.4)`, opacity: 0.2 }
+                ], { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' });
+                setTimeout(() => { coin.remove(); if (sfxOn) sfxCoin.play(); coins += 5; saveState(); updateUI(); }, 900);
+            }
+
+            // Collect button: gather passive coins from trees
+            function collectCoins() {
+                const gained = Math.max(1, Math.floor(ownedTrees * 2 + Math.random() * 5));
+                coins += gained;
+                saveState();
+                updateUI();
+                showMsg(`Siz ${gained} tangalar yig'ib oldingiz`);
+                if (sfxOn) sfxCoin.play();
+                // small coin burst
+                for (let i = 0; i < 6; i++) spawnSmallCoinBurst();
+            }
+
+            function spawnSmallCoinBurst() {
+                const c = document.createElement('div');
+                c.className = 'coin-fly';
+                c.innerText = '🟡';
+                const left = 20 + Math.random() * 60;
+                c.style.left = left + '%';
+                c.style.bottom = '40px';
+                c.style.fontSize = '18px';
+                document.getElementById('playArea').appendChild(c);
+                c.animate([
+                    { transform: 'translateY(0) scale(1)', opacity: 1 },
+                    { transform: 'translateY(-80px) scale(0.6)', opacity: 0.2 }
+                ], { duration: 800 + Math.random() * 400 });
+                setTimeout(() => c.remove(), 1200);
+            }
+
+            // visual helper
+            function pulseElement(el, color = 'red') {
+                const orig = el.style.boxShadow;
+                el.style.boxShadow = color === 'red' ? '0 0 10px rgba(255,0,0,0.5)' : '0 0 8px rgba(255,165,0,0.4)';
+                setTimeout(() => el.style.boxShadow = orig, 600);
+            }
+
+            // Music control
+            function toggleMusic() {
+                musicOn = !musicOn;
+                if (musicOn) { bgAudio.play().catch(() => { }); musicToggle.innerText = '🔊 Music ON'; }
+                else { bgAudio.pause(); musicToggle.innerText = '🔈 Music OFF'; }
+                document.getElementById('musicState').innerText = musicOn ? 'On' : 'Off';
+                localStorage.setItem('eco_music_v1', musicOn ? '1' : '0');
+            }
+            function toggleSfx() {
+                sfxOn = !sfxOn;
+                sfxToggle.innerText = sfxOn ? 'SFX ON' : 'SFX OFF';
+                localStorage.setItem('eco_sfx_v1', sfxOn ? '1' : '0');
+            }
+
+            // daily bonus: once per 24h
+            function claimDaily() {
+                const now = Date.now();
+                if (now - lastDaily < 24 * 3600 * 1000) {
+                    showMsg('Daily bonus allaqachon olindi');
+                    return;
+                }
+                lastDaily = now;
+                coins += 25;
+                saveState();
+                localStorage.setItem(DAILY_KEY, lastDaily);
+                updateUI();
+                showMsg('Daily bonus +25 🟡 olindi!');
+            }
+            function dailyState() {
+                const now = Date.now();
+                if (now - lastDaily >= 24 * 3600 * 1000) { dailyStatus.innerText = 'Ready'; }
+                else {
+                    const rem = 24 * 3600 * 1000 - (now - lastDaily);
+                    const h = Math.floor(rem / 3600000);
+                    const m = Math.floor(rem % 3600000 / 60000);
+                    dailyStatus.innerText = `Next in ${h}h ${m}m`;
+                }
+            }
+
+            // Reset progress
+            function resetProgress() {
+                if (!confirm('Progress tozalansinmi?')) return;
+                coins = 30; inventory = []; ownedTrees = 0; lastDaily = 0;
+                localStorage.removeItem(COIN_KEY); localStorage.removeItem(INV_KEY); localStorage.removeItem('eco_trees_v1'); localStorage.removeItem(DAILY_KEY);
+                saveState(); updateUI(); showMsg('Progress tozalandi');
+                // clear trees
+                treesLayer.innerHTML = '';
+            }
+
+            // background sky adjust according to ownedTrees (visual)
+            function adaptSky() {
+                if (ownedTrees >= 20) sky.style.background = 'linear-gradient(#a0e9ff,#e9fbff)';
+                else if (ownedTrees >= 8) sky.style.background = 'linear-gradient(#cfe9ff,#f0fbff)';
+                else if (ownedTrees >= 3) sky.style.background = 'linear-gradient(#d6d6d6,#efecec)';
+                else sky.style.background = 'linear-gradient(#8b8b8b,#d0cfcf)';
+            }
+
+            // init listeners
+            plantBtn.addEventListener('click', () => {
+                plantBtn.disabled = true;
+                setTimeout(() => plantBtn.disabled = false, PLANT_TIME_MS);
+                plantTree();
+                adaptSky();
+            });
+            collectBtn.addEventListener('click', collectCoins);
+            musicToggle.addEventListener('click', toggleMusic);
+            sfxToggle.addEventListener('click', toggleSfx);
+            resetBtn.addEventListener('click', resetProgress);
+            document.getElementById('shopOpen').addEventListener('click', () => {
+                // scroll to shop
+                shopItemsEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                pulseElement(shopItemsEl, 'orange');
+            });
+            document.getElementById('invOpen').addEventListener('click', () => {
+                invEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                pulseElement(invEl, 'orange');
+            });
+
+            // load user prefs
+            (function loadPrefs() {
+                const musicPref = localStorage.getItem('eco_music_v1');
+                musicOn = musicPref === null ? true : musicPref === '1';
+                const sfxPref = localStorage.getItem('eco_sfx_v1');
+                sfxOn = sfxPref === null ? true : sfxPref === '1';
+                sfxToggle.innerText = sfxOn ? 'SFX ON' : 'SFX OFF';
+                document.getElementById('musicState').innerText = musicOn ? 'On' : 'Off';
+                if (musicOn) { bgAudio.play().catch(() => { }); } else bgAudio.pause();
+            })();
+
+            // initial render
+            function start() {
+                initShop();
+                updateUI();
+                dailyState();
+                // render existing trees
+                for (let i = 0; i < ownedTrees; i++) createTreeAnimated(); // small visual
+            }
+            start();
+
+            // small auto-save tick
+            setInterval(() => { saveState(); dailyState(); }, 10000);
+
+        })();
+    </script>
+
+</body>
+
+</html>
